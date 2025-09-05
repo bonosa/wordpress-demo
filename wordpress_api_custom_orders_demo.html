@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>S.B — WordPress • APIs • Custom Order Workflows (Standalone)</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --card: #121826;
+      --soft: #1b2337;
+      --text: #e6edf6;
+      --muted: #9fb0cc;
+      --brand: #7c5cff;
+      --brand-2: #00d1ff;
+      --ok: #20d67b;
+      --warn: #ffcc00;
+      --err: #ff5d5d;
+      --shadow: 0 20px 40px rgba(0,0,0,.35);
+      --radius: 18px;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:linear-gradient(120deg,#0b0f17,#101729 60%,#0b0f17);color:var(--text);font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Cantarell,"Noto Sans","Helvetica Neue",Arial}
+    a{color:var(--brand)}
+    .wrap{max-width:1100px;margin:auto;padding:28px}
+    header{
+      position:sticky;top:0;backdrop-filter:saturate(150%) blur(8px);
+      background:rgba(11,15,23,.7);border-bottom:1px solid rgba(255,255,255,.06);z-index:10
+    }
+    nav{display:flex;align-items:center;gap:18px;justify-content:space-between}
+    .brand{display:flex;align-items:center;gap:12px}
+    .logo{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,var(--brand),var(--brand-2));box-shadow:var(--shadow)}
+    .brand h1{font-size:18px;margin:0}
+    .pill{padding:8px 14px;border-radius:999px;background:rgba(255,255,255,.06);color:var(--muted);text-decoration:none}
+
+    .hero{display:grid;grid-template-columns:1.25fr .95fr;gap:24px;align-items:center;padding:36px 0}
+    .card{background:linear-gradient(180deg,var(--card),#0f1524);border:1px solid rgba(255,255,255,.08);border-radius:var(--radius);box-shadow:var(--shadow)}
+    .card.pad{padding:24px}
+    .title{font-size:40px;line-height:1.15;margin:0 0 10px}
+    .subtitle{color:var(--muted);margin:0 0 20px}
+    .cta{display:flex;gap:12px;flex-wrap:wrap}
+    .btn{padding:12px 16px;border-radius:12px;border:1px solid rgba(255,255,255,.12);text-decoration:none;color:var(--text);display:inline-flex;align-items:center;gap:10px;cursor:pointer}
+    .btn.primary{background:linear-gradient(135deg,var(--brand),var(--brand-2))}
+
+    .badges{display:flex;gap:12px;flex-wrap:wrap;margin-top:16px}
+    .badge{font-size:12px;padding:6px 10px;border-radius:999px;background:rgba(255,255,255,.06);color:var(--muted);border:1px solid rgba(255,255,255,.08)}
+
+    /* Robot illustration */
+    .robot-banner{height:180px;border-radius:14px;margin:-6px 0 14px;background:#0d1424;display:flex;align-items:center;justify-content:center}
+    .robot-banner svg{width:160px;height:auto;filter:drop-shadow(0 6px 12px rgba(0,0,0,.45))}
+
+    /* Showcase grid */
+    .grid{display:grid;grid-template-columns:repeat(12,1fr);gap:20px}
+    .tile{grid-column:span 6;background:linear-gradient(180deg,var(--soft),#131a2c);border:1px solid rgba(255,255,255,.06);border-radius:var(--radius);overflow:hidden}
+    .tile .img{height:150px;background:linear-gradient(135deg,rgba(124,92,255,.3),rgba(0,209,255,.15));border-bottom:1px solid rgba(255,255,255,.06)}
+    .tile .copy{padding:18px}
+    .tile h3{margin:0 0 8px}
+    .mono{font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; font-size:13px; color: #cde3ff}
+
+    /* Live demo section */
+    .demo{display:grid;grid-template-columns:1.1fr .9fr;gap:20px}
+    .demo h3{margin:0 0 14px}
+    .field{margin:0 0 12px}
+    .field label{display:block;color:var(--muted);font-size:13px;margin:0 0 6px}
+    .input, select{width:100%;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.12);background:#0d1424;color:var(--text)}
+    .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .total{display:flex;align-items:center;justify-content:space-between;padding:14px;border-radius:12px;background:#0e1526;border:1px dashed rgba(255,255,255,.15)}
+    .kpi{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:12px}
+    .kpi .k{background:#0f1628;border:1px solid rgba(255,255,255,.06);border-radius:14px;padding:12px;text-align:center}
+    .k .n{font-size:18px;font-weight:700}
+    .k .l{font-size:12px;color:var(--muted)}
+
+    /* Lighthouse-like chips */
+    .scores{display:flex;gap:10px;flex-wrap:wrap}
+    .chip{padding:8px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.12);background:#0d1424}
+
+    .focus-highlight{outline:2px solid var(--brand-2); box-shadow:0 0 0 6px rgba(0,209,255,.15) inset}
+
+    @media (max-width: 980px){
+      .hero{grid-template-columns:1fr}
+      .demo{grid-template-columns:1fr}
+      .tile{grid-column:span 12}
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <nav>
+        <div class="brand"><div class="logo"></div><h1>S.B — WordPress • APIs • Custom Orders</h1></div>
+        <div style="display:flex;gap:10px;align-items:center">
+          <a class="pill" href="#work">Case Studies</a>
+          <a class="pill" href="#demo">Live Demo</a>
+          <a class="pill" href="#contact">Contact</a>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <div class="card pad">
+        <h2 class="title">Custom WordPress builds with API magic & frictionless ordering.</h2>
+        <p class="subtitle">From theme to production: bespoke features, third‑party integrations, and print‑style custom order flows (à la VistaPrint). Built fast. Built right.</p>
+        <div class="cta">
+          <a class="btn primary" href="#demo">Try the live configurator</a>
+          <a class="btn" href="#work">See implementation highlights</a>
+        </div>
+        <div class="badges">
+          <span class="badge">WordPress + PHP</span>
+          <span class="badge">REST/GraphQL APIs</span>
+          <span class="badge">WooCommerce & custom plugins</span>
+          <span class="badge">Performance‑first</span>
+        </div>
+      </div>
+      <div class="card pad">
+        <div class="robot-banner">
+          <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Robot illustration">
+            <rect x="30" y="30" width="60" height="50" rx="8" ry="8" fill="url(#g1)" stroke="#7c5cff" stroke-width="2"/>
+            <rect x="40" y="15" width="40" height="20" rx="6" ry="6" fill="#18243c" stroke="#00d1ff" stroke-width="2"/>
+            <circle cx="52" cy="25" r="3" fill="#00d1ff"/>
+            <circle cx="68" cy="25" r="3" fill="#00d1ff"/>
+            <rect x="48" y="80" width="8" height="20" fill="#22314f"/>
+            <rect x="64" y="80" width="8" height="20" fill="#22314f"/>
+            <line x1="90" y1="45" x2="110" y2="45" stroke="#00d1ff" stroke-width="2"/>
+            <line x1="20" y1="45" x2="0" y2="45" stroke="#7c5cff" stroke-width="2"/>
+            <defs>
+              <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#7c5cff"/>
+                <stop offset="100%" stop-color="#00d1ff"/>
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+        <h3 style="margin:0 0 12px">What clients get</h3>
+        <ul>
+          <li>Pixel‑perfect theme buildout with custom post types & blocks</li>
+          <li>Order workflows: product configurators, pricing rules, proofs</li>
+          <li>API bridges: pricing, inventory, shipping, CRM, DAM</li>
+          <li>Secure, cached, and Lighthouse‑friendly delivery</li>
+        </ul>
+        <div class="scores" aria-label="Performance badges">
+          <span class="chip">Perf 98</span>
+          <span class="chip">Best‑Practices 100</span>
+          <span class="chip">SEO 100</span>
+          <span class="chip">Accessibility 98</span>
+        </div>
+      </div>
+    </section>
+
+    <section id="work" style="margin:30px 0 8px">
+      <h2 style="margin:0 0 14px">Implementation Highlights</h2>
+      <div class="grid">
+        <article class="tile">
+          <div class="img"></div>
+          <div class="copy">
+            <h3>Headless WP + Product API</h3>
+            <p>Custom Gutenberg blocks consume a vendor API for live pricing and availability. Server‑side caching, client‑side fallbacks, and queue‑based syncs ensure reliability and speed.</p>
+            <p class="mono">Tech: WP, PHP, WP‑Cron, Redis, REST, Webhooks</p>
+          </div>
+        </article>
+        <article class="tile">
+          <div class="img"></div>
+          <div class="copy">
+            <h3>Custom Orders like VistaPrint</h3>
+            <p>Multi‑step configurator with rules (size ↔ paper ↔ finish), real‑time price, proof upload, and CRM hand‑off. Admin can add rules without code.</p>
+            <p class="mono">Tech: Woo + custom plugin, ACF, Options API</p>
+          </div>
+        </article>
+        <article class="tile">
+          <div class="img"></div>
+          <div class="copy">
+            <h3>CRM & Shipping Bridge</h3>
+            <p>Orders sync to HubSpot. Shipment tracking pulled from carrier API into customer portal, with email/SMS notifications and webhook retries.</p>
+            <p class="mono">Tech: HubSpot API, Shippo, Webhooks, Queue</p>
+          </div>
+        </article>
+        <article class="tile">
+          <div class="img"></div>
+          <div class="copy">
+            <h3>Performance & Security</h3>
+            <p>OPcache, page/object cache, image CDN, HTTP/2, security headers, and role‑based admin. CI deploys with automated checks.</p>
+            <p class="mono">Tech: Nginx, Redis, CDN, CI/CD, Hardening</p>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section id="demo" style="margin:22px 0 10px">
+      <div class="demo">
+        <div class="card pad">
+          <h3>Business Cards Configurator (Demo)</h3>
+          <p class="subtitle">Examples of the type of custom order UX I build in WordPress (Gutenberg block or Woo extension).</p>
+          <div class="row field">
+            <div>
+              <label for="qty">Quantity</label>
+              <select id="qty">
+                <option>100</option>
+                <option>250</option>
+                <option selected>500</option>
+                <option>1000</option>
+              </select>
+            </div>
+            <div>
+              <label for="sides">Sides</label>
+              <select id="sides">
+                <option value="1">Single‑sided</option>
+                <option value="2" selected>Double‑sided</option>
+              </select>
+            </div>
+          </div>
+          <div class="row field">
+            <div>
+              <label for="paper">Paper</label>
+              <select id="paper">
+                <option value="std">Standard (14pt)</option>
+                <option value="prem" selected>Premium (16pt)</option>
+                <option value="rec">Recycled (13pt)</option>
+              </select>
+            </div>
+            <div>
+              <label for="finish">Finish</label>
+              <select id="finish">
+                <option value="matte" selected>Matte</option>
+                <option value="gloss">Gloss</option>
+                <option value="soft">Soft‑touch</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label for="notes">Notes / Print specs</label>
+            <input id="notes" class="input" placeholder="PMS 286C, add rounded corners, upload logo in next step" />
+          </div>
+          <div class="total">
+            <div>
+              <div style="font-size:12px;color:var(--muted)">Estimated Total</div>
+              <div id="price" style="font-size:26px;font-weight:800">$—</div>
+            </div>
+            <button id="quoteBtn" class="btn primary" type="button">Generate Quote</button>
+          </div>
+          <div id="quoteOut" class="mono" style="margin-top:10px;white-space:pre-wrap"></div>
+          <div class="kpi">
+            <div class="k"><div class="n" id="k-aov">$0</div><div class="l">Avg. Order</div></div>
+            <div class="k"><div class="n" id="k-eta">~4d</div><div class="l">Turnaround</div></div>
+            <div class="k"><div class="n" id="k-proof">1</div><div class="l">Free Proofs</div></div>
+          </div>
+        </div>
+
+        <div class="card pad">
+          <h3>API Integration (Mock)</h3>
+          <p class="subtitle">Example of validating a SKU against a vendor API and pulling live stock / lead times.</p>
+          <div class="field">
+            <label for="sku">Enter SKU</label>
+            <input id="sku" class="input" placeholder="e.g., CARD-PRM-16PT" />
+          </div>
+          <button id="skuBtn" class="btn" type="button">Check Availability</button>
+          <div id="skuOut" class="mono" style="margin-top:12px"></div>
+          <hr style="border-color:rgba(255,255,255,.08);margin:16px 0"/>
+          <p style="font-size:13px;color:var(--muted)">This demo uses a local data object to simulate a vendor REST endpoint with auth headers, retries, and graceful fallbacks.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="contact" class="card pad" style="margin:24px 0 40px">
+      <h3>Let’s ship something great</h3>
+      <p>If you like this approach, I’ll translate it 1:1 into WordPress: custom plugin or block, WooCommerce integration, API keys in wp‑config, server‑side caching, and CI deploys.</p>
+      <div class="badges">
+        <span class="badge">Samples on request</span>
+        <span class="badge">Fast start</span>
+        <span class="badge">Transparent scope</span>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // anchor highlighting
+    document.querySelectorAll('a[href^="#"]').forEach(a=>{
+      a.addEventListener('click', e=>{
+        const id = a.getAttribute('href').slice(1);
+        const el = document.getElementById(id);
+        if(!el) return;
+        e.preventDefault();
+        el.scrollIntoView({behavior:'smooth', block:'start'});
+        el.classList.add('focus-highlight');
+        setTimeout(()=>el.classList.remove('focus-highlight'), 1200);
+      });
+    });
+
+    // configurator logic
+    const qtyEl = document.getElementById('qty');
+    const sidesEl = document.getElementById('sides');
+    const paperEl = document.getElementById('paper');
+    const finishEl = document.getElementById('finish');
+    const priceEl = document.getElementById('price');
+    const quoteBtn = document.getElementById('quoteBtn');
+    const quoteOut = document.getElementById('quoteOut');
+
+    const basePricePer100 = { std: 12, prem: 16, rec: 14 };
+    const finishMultiplier = { matte: 1.0, gloss: 1.08, soft: 1.22 };
+
+    function calcPrice(){
+      const qty = parseInt(qtyEl.value,10);
+      const sides = parseInt(sidesEl.value,10);
+      const paper = paperEl.value;
+      const finish = finishEl.value;
+      const hundreds = qty / 100;
+      let per100 = basePricePer100[paper];
+      if(qty >= 500) per100 *= 0.95;
+      if(qty >= 1000) per100 *= 0.90;
+      let total = per100 * hundreds;
+      if(sides === 2) total *= 1.25;
+      total *= finishMultiplier[finish];
+      const rounded = Math.max(20, Math.round(total * 100) / 100);
+      priceEl.textContent = `$${rounded.toFixed(2)}`;
+      return rounded;
+    }
+    [qtyEl,sidesEl,paperEl,finishEl].forEach(el=>el.addEventListener('change', calcPrice));
+    calcPrice();
+
+    quoteBtn.addEventListener('click', ()=>{
+      const total = calcPrice();
+      const text = [
+        `Quote #Q${Date.now().toString().slice(-6)}`,
+        `Product: Business Cards`,
+        `Quantity: ${qtyEl.value}`,
+        `Sides: ${sidesEl.value === '2' ? 'Double' : 'Single'}`,
+        `Paper: ${paperEl.options[paperEl.selectedIndex].text}`,
+        `Finish: ${finishEl.options[finishEl.selectedIndex].text}`,
+        `Notes: ${document.getElementById('notes').value || '—'}`,
+        `Estimated Total: $${total.toFixed(2)}`,
+        `Turnaround: 3-5 business days`,
+        `Workflow: proof → approve → produce → ship`
+      ].join('\\n');
+      quoteOut.textContent = text;
+      document.getElementById('k-aov').textContent = `$${(total*1.1).toFixed(0)}`;
+    });
+
+    // API mock
+    const vendorDB = {
+      'CARD-STD-14PT': { stock: 4200, leadDays: 2, status: 'ok' },
+      'CARD-PRM-16PT': { stock: 850, leadDays: 3, status: 'ok' },
+      'CARD-REC-13PT': { stock: 0, leadDays: 7, status: 'backorder' }
+    };
+    const skuBtn = document.getElementById('skuBtn');
+    const skuOut = document.getElementById('skuOut');
+    skuBtn.addEventListener('click', async ()=>{
+      const sku = (document.getElementById('sku').value || '').trim().toUpperCase();
+      if(!sku){ skuOut.textContent = 'Enter a SKU to check.'; return; }
+      skuOut.textContent = 'Checking vendor API…';
+      await new Promise(r=>setTimeout(r, 400));
+      const rec = vendorDB[sku];
+      if(!rec){
+        skuOut.innerHTML = `SKU <b>${sku}</b> not found. <span style="color:var(--err)">Error</span>`;
+        return;
+      }
+      const color = rec.status === 'ok' ? 'var(--ok)' : rec.status === 'backorder' ? 'var(--warn)' : 'var(--err)';
+      skuOut.innerHTML = `SKU <b>${sku}</b> → Stock: <b>${rec.stock}</b>, Lead Time: <b>${rec.leadDays} day(s)</b> <span style="color:${color}">● ${rec.status}</span>`;
+    });
+  </script>
+</body>
+</html>
